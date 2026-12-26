@@ -88,6 +88,7 @@
     crankAngle: 0,
     angle: -Math.PI / 2,
     secondaryAngle: Math.PI / 2,
+    lapSplit: false,
     direction: 1,
     speed: 2.05, // radians per second
     targetAngle: 0,
@@ -284,21 +285,24 @@
     addFloatingText("CRANK +", CX, CY - 54, "#e2b857");
   }
 
-  function handleStrike() {
-    state.beatTimer += dt * (1.2 + state.momentum / 120);
-    if (state.beatTimer >= 1) {
-      state.beatTimer -= 1;
-      beatDotEl.classList.add("pulse");
-      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
-    }
-
+  function toggleLapSplit() {
     if (!state.running) return;
+    state.lapSplit = !state.lapSplit;
+    playTone(state.lapSplit ? 680 : 440, 0.09, "triangle", 0.06);
+    addFloatingText(state.lapSplit ? "LAP SPLIT" : "LAP MERGED", CX, CY - 70, "#e2b857");
+  }
+
+  function handleStrike(hand = "primary") {
+    if (!state.running) return;
+    if (hand === "lap" && !state.lapSplit) return;
     player.strikeAnim = 0.28;
 
-    const diff = Math.abs(angleDiff(state.angle, state.targetAngle));
+    const activeAngle = hand === "lap" ? state.secondaryAngle : state.angle;
+    const radius = hand === "lap" ? DIAL_RADIUS * 0.62 : DIAL_RADIUS;
+    const diff = Math.abs(angleDiff(activeAngle, state.targetAngle));
     const halfSpan = state.targetSpan / 2;
-    const tipX = CX + Math.cos(state.angle) * DIAL_RADIUS;
-    const tipY = CY + Math.sin(state.angle) * DIAL_RADIUS;
+    const tipX = CX + Math.cos(activeAngle) * radius;
+    const tipY = CY + Math.sin(activeAngle) * radius;
 
     if (diff <= halfSpan) {
       const isPerfect = diff <= halfSpan * 0.32;
@@ -1050,6 +1054,14 @@
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
     if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = true;
 
+    if (e.code === "KeyQ") {
+      toggleLapSplit();
+    }
+
+    if (e.code === "KeyF" || e.code === "Enter") {
+      handleStrike("lap");
+    }
+
     if (e.code === "KeyE" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
       windCrank();
     }
@@ -1057,7 +1069,7 @@
     if (e.code === "Space") {
       e.preventDefault();
       if (state.running) {
-        handleStrike();
+        handleStrike("primary");
       } else {
         startGame();
       }
