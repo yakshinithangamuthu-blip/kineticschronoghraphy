@@ -296,7 +296,7 @@
     playTone(520, 0.12, "triangle", 0.08);
   }
 
-  function endGame() {
+  function endGame(reason = "Stability depleted. Recalibrate to beat your record.") {
     state.running = false;
     if (state.score > state.best) {
       state.best = state.score;
@@ -304,9 +304,9 @@
     }
     updateHud();
 
-    statusTextEl.textContent = "DESYNCHRONIZED";
+    statusTextEl.textContent = "STALLED";
     overlayTitle.textContent = "CHRONOGRAPH HALTED";
-    overlaySubtitle.textContent = "Stability depleted. Recalibrate to beat your record.";
+    overlaySubtitle.textContent = reason;
     finalScoreEl.textContent = state.score;
     finalComboEl.textContent = `x${state.maxCombo}`;
     finalStats.classList.remove("hidden");
@@ -345,7 +345,7 @@
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
+          state.momentum = Math.max(0, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
@@ -406,7 +406,7 @@
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
+          state.momentum = Math.max(0, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
@@ -465,7 +465,7 @@
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
+          state.momentum = Math.max(0, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
@@ -716,7 +716,7 @@
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
+          state.momentum = Math.max(0, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
@@ -751,7 +751,12 @@
     const momentumFactor = 0.65 + (state.momentum / 100) * 0.7;
     state.angle = normalizeAngle(state.angle + state.direction * state.speed * momentumFactor * dt);
     state.secondaryAngle = normalizeAngle(state.secondaryAngle - state.direction * state.speed * 0.5 * momentumFactor * dt);
-    state.momentum = Math.max(15, state.momentum - (5.5 + (state.level - 1) * 1.2) * dt);
+    state.momentum = Math.max(0, state.momentum - (5.5 + (state.level - 1) * 1.2) * dt);
+    if (state.momentum <= 0) {
+      state.momentum = 0;
+      endGame("Momentum system stalled completely. Keep cranking to maintain rotation.");
+      return;
+    }
     state.crankAngle += (0.8 + (state.momentum / 100) * 2.5) * dt;
     if (state.momentumFlash > 0) state.momentumFlash = Math.max(0, state.momentumFlash - dt);
     if (state.momentumFlash < 0) state.momentumFlash = Math.min(0, state.momentumFlash + dt);
