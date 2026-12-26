@@ -194,7 +194,7 @@
 
   function updateHud() {
     const chargedCount = state.relays.filter((r) => r.charged).length;
-    const levelProgress = ((state.activations % 4) / 4) * 100;
+    const levelProgress = ((state.activations % state.relays.length) / state.relays.length) * 100;
 
     levelEl.textContent = state.level;
     scoreEl.textContent = state.score;
@@ -220,6 +220,18 @@
     }
   }
 
+  function configureLevelRelays(level) {
+    const count = Math.min(4, level);
+    const allRelays = [
+      { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0 },
+      { label: "R2", angle: 0, interval: 2, active: false, charged: false, pulse: 0 },
+      { label: "R3", angle: Math.PI / 2, interval: 3, active: false, charged: false, pulse: 0 },
+      { label: "R4", angle: Math.PI, interval: 4, active: false, charged: false, pulse: 0 },
+    ];
+    state.relays = allRelays.slice(0, count);
+    state.activeRelayIndex = 0;
+  }
+
   function startTutorial() {
     state.tutorial = true;
     state.relays = [
@@ -236,12 +248,7 @@
     ensureAudio();
     state.tutorial = isTutorial;
     if (!isTutorial) {
-      state.relays = [
-        { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0 },
-        { label: "R2", angle: 0, interval: 2, active: false, charged: false, pulse: 0 },
-        { label: "R3", angle: Math.PI / 2, interval: 3, active: false, charged: false, pulse: 0 },
-        { label: "R4", angle: Math.PI, interval: 4, active: false, charged: false, pulse: 0 },
-      ];
+      configureLevelRelays(1);
     }
     state.running = true;
     state.level = 1;
@@ -414,7 +421,7 @@
           return;
         }
         state.level += 1;
-        for (const r of state.relays) r.charged = false;
+        configureLevelRelays(state.level);
         addFloatingText(`LEVEL ${state.level}`, CX, CY - 80, "#34d399");
       }
 
