@@ -70,8 +70,32 @@
               <strong id="finalCombo">x1</strong>
             </div>
           </div>
-          <button id="startBtn" class="primary-btn" type="button">START CALIBRATION</button>
-          <button id="tutorialBtn" class="secondary-btn" type="button">TUTORIAL ROOM</button>
+          <div id="mainMenuActions" class="menu-actions">
+            <button id="startBtn" class="primary-btn" type="button">PLAY GAME</button>
+            <div class="menu-grid">
+              <button id="levelSelectBtn" class="secondary-btn" type="button">LEVEL SELECT</button>
+              <button id="tutorialBtn" class="secondary-btn" type="button">TUTORIAL ROOM</button>
+              <button id="instructionsBtn" class="secondary-btn" type="button">INSTRUCTIONS</button>
+              <button id="settingsBtn" class="secondary-btn" type="button">SETTINGS</button>
+            </div>
+            <button id="restartBtn" class="ghost-btn hidden" type="button">RESTART / MAIN MENU</button>
+          </div>
+
+          <div id="levelSelectPanel" class="sub-panel hidden">
+            <p class="stat-label">SELECT LEVEL</p>
+            <div class="menu-grid">
+              <button class="secondary-btn level-pick" data-level="1" type="button">LEVEL 1 (1 RELAY)</button>
+              <button class="secondary-btn level-pick" data-level="2" type="button">LEVEL 2 (2 RELAYS)</button>
+              <button class="secondary-btn level-pick" data-level="3" type="button">LEVEL 3 (FINAL)</button>
+              <button id="backFromLevels" class="ghost-btn" type="button">BACK</button>
+            </div>
+          </div>
+
+          <div id="settingsPanel" class="sub-panel hidden">
+            <p class="stat-label">AUDIO &amp; SYSTEM SETTINGS</p>
+            <button id="menuSoundBtn" class="secondary-btn" type="button">AUDIO / SFX: ON</button>
+            <button id="backFromSettings" class="ghost-btn" type="button">BACK</button>
+          </div>
           <p class="controls-hint">Move: <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> · Jump: <kbd>W</kbd> / <kbd>↑</kbd> · Strike: <kbd>SPACE</kbd></p>
         </div>
       </div>

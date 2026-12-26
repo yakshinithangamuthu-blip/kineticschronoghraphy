@@ -23,6 +23,17 @@
   const finalComboEl = document.getElementById("finalCombo");
   const startBtn = document.getElementById("startBtn");
   const tutorialBtn = document.getElementById("tutorialBtn");
+  const mainMenuActions = document.getElementById("mainMenuActions");
+  const levelSelectBtn = document.getElementById("levelSelectBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const levelSelectPanel = document.getElementById("levelSelectPanel");
+  const settingsPanel = document.getElementById("settingsPanel");
+  const backFromLevels = document.getElementById("backFromLevels");
+  const backFromSettings = document.getElementById("backFromSettings");
+  const menuSoundBtn = document.getElementById("menuSoundBtn");
+  const instructionsList = document.querySelector(".instructions-list");
 
   const CX = canvas.width / 2;
   const CY = canvas.height / 2 - 6;
@@ -348,6 +359,7 @@
     finalComboEl.textContent = `x${state.maxCombo}`;
     finalStats.classList.remove("hidden");
     startBtn.textContent = "RECALIBRATE";
+    restartBtn.classList.remove("hidden");
     overlay.classList.remove("hidden");
     playTone(170, 0.3, "sawtooth", 0.09);
   }
@@ -1481,11 +1493,17 @@
     state.levelComplete = false;
     state.running = true;
     state.energy = 100;
+    state.momentum = Math.max(55, state.momentum);
+    state.beatTimer = 0;
+    state.beatCount = 0;
+    state.shake = 0;
+    player.strikeAnim = 0;
     configureLevelRelays(state.level);
     spawnTarget();
     updateHud();
     overlay.classList.add("hidden");
     finalStats.classList.add("hidden");
+    startMusic();
     playTone(580, 0.12, "triangle", 0.08);
   }
 
@@ -1497,6 +1515,59 @@
     }
   });
   tutorialBtn.addEventListener("click", startTutorial);
+
+  levelSelectBtn.addEventListener("click", () => {
+    mainMenuActions.classList.add("hidden");
+    levelSelectPanel.classList.remove("hidden");
+  });
+
+  backFromLevels.addEventListener("click", () => {
+    levelSelectPanel.classList.add("hidden");
+    mainMenuActions.classList.remove("hidden");
+  });
+
+  document.querySelectorAll(".level-pick").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const lvl = Number(btn.dataset.level || 1);
+      levelSelectPanel.classList.add("hidden");
+      mainMenuActions.classList.remove("hidden");
+      startGame(false);
+      state.level = lvl;
+      configureLevelRelays(lvl);
+      spawnTarget();
+      updateHud();
+    });
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    instructionsList.classList.toggle("hidden");
+  });
+
+  settingsBtn.addEventListener("click", () => {
+    mainMenuActions.classList.add("hidden");
+    settingsPanel.classList.remove("hidden");
+  });
+
+  backFromSettings.addEventListener("click", () => {
+    settingsPanel.classList.add("hidden");
+    mainMenuActions.classList.remove("hidden");
+  });
+
+  menuSoundBtn.addEventListener("click", () => {
+    soundToggleBtn.click();
+    menuSoundBtn.textContent = soundEnabled ? "AUDIO / SFX: ON" : "AUDIO / SFX: OFF";
+  });
+
+  restartBtn.addEventListener("click", () => {
+    state.running = false;
+    state.levelComplete = false;
+    stopMusic();
+    overlayTitle.textContent = "KINETIC CHRONOGRAPH";
+    overlaySubtitle.textContent = "Strike the glowing arc as the kinetic hand sweeps through it.";
+    finalStats.classList.add("hidden");
+    startBtn.textContent = "PLAY GAME";
+    restartBtn.classList.add("hidden");
+  });
 
   canvas.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -1526,8 +1597,10 @@
       e.preventDefault();
       if (state.running) {
         handleStrike("primary");
+      } else if (state.levelComplete) {
+        continueNextLevel();
       } else {
-        startGame();
+        startGame(false);
       }
     }
   });
