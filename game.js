@@ -60,6 +60,11 @@
     { x: 580, y: 472, r: 14, vx: -115, cooldown: 0 },
   ];
 
+  const gustZones = [
+    { x: 140, w: 96, vx: 55 },
+    { x: 520, w: 84, vx: -48 },
+  ];
+
   const keys = {
     left: false,
     right: false,
@@ -332,6 +337,18 @@
     }
 
     if (!state.tutorial && state.running) {
+      for (const gz of gustZones) {
+        gz.x += gz.vx * dt;
+        if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
+        if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
+
+        // If gust zone sweeps over the central chronograph, gradually reduce momentum
+        if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
+          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentumFlash = -0.25;
+        }
+      }
+
       for (const ob of windObstacles) {
         ob.x += ob.vx * state.conveyorDir * dt;
         if (ob.x < 70) {
@@ -380,6 +397,18 @@
     }
 
     if (!state.tutorial && state.running) {
+      for (const gz of gustZones) {
+        gz.x += gz.vx * dt;
+        if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
+        if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
+
+        // If gust zone sweeps over the central chronograph, gradually reduce momentum
+        if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
+          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentumFlash = -0.25;
+        }
+      }
+
       for (const ob of windObstacles) {
         ob.x += ob.vx * state.conveyorDir * dt;
         if (ob.x < 70) {
@@ -426,6 +455,18 @@
     }
 
     if (!state.tutorial && state.running) {
+      for (const gz of gustZones) {
+        gz.x += gz.vx * dt;
+        if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
+        if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
+
+        // If gust zone sweeps over the central chronograph, gradually reduce momentum
+        if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
+          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentumFlash = -0.25;
+        }
+      }
+
       for (const ob of windObstacles) {
         ob.x += ob.vx * state.conveyorDir * dt;
         if (ob.x < 70) {
@@ -638,6 +679,18 @@
     }
 
     if (!state.tutorial && state.running) {
+      for (const gz of gustZones) {
+        gz.x += gz.vx * dt;
+        if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
+        if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
+
+        // If gust zone sweeps over the central chronograph, gradually reduce momentum
+        if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
+          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentumFlash = -0.25;
+        }
+      }
+
       for (const ob of windObstacles) {
         ob.x += ob.vx * state.conveyorDir * dt;
         if (ob.x < 70) {
@@ -1221,6 +1274,28 @@
     drawBackground();
     drawWindStreams();
 
+    if (!state.tutorial) {
+      for (const gz of gustZones) {
+        const grad = ctx.createLinearGradient(gz.x - gz.w / 2, 0, gz.x + gz.w / 2, 0);
+        grad.addColorStop(0, "rgba(56, 189, 248, 0)");
+        grad.addColorStop(0.5, "rgba(56, 189, 248, 0.12)");
+        grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(gz.x - gz.w / 2, 0, gz.w, canvas.height);
+
+        // Visual wind streaks inside the gust zone
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.28)";
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 6; i++) {
+          const sy = ((state.time * 120 + i * 90) % canvas.height);
+          ctx.beginPath();
+          ctx.moveTo(gz.x - gz.w * 0.3, sy);
+          ctx.lineTo(gz.x + gz.w * 0.3, sy - 18);
+          ctx.stroke();
+        }
+      }
+    }
+
     const activeGears = state.tutorial ? gears.slice(0, 2) : gears;
     for (const g of activeGears) {
       drawGear(g, state.time * g.speed);
@@ -1239,6 +1314,18 @@
       drawConveyorBelt(594, 360, 130, 14, -42 * state.conveyorDir);
 
       // Moving wind obstacles on the lower conveyor
+      for (const gz of gustZones) {
+        gz.x += gz.vx * dt;
+        if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
+        if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
+
+        // If gust zone sweeps over the central chronograph, gradually reduce momentum
+        if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
+          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentumFlash = -0.25;
+        }
+      }
+
       for (const ob of windObstacles) {
         ctx.save();
         ctx.translate(ob.x, ob.y);
