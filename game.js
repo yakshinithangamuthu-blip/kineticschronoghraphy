@@ -18,16 +18,39 @@
   const startBtn = document.getElementById("startBtn");
 
   const CX = canvas.width / 2;
-  const CY = canvas.height / 2;
-  const DIAL_RADIUS = 190;
+  const CY = canvas.height / 2 - 6;
+  const DIAL_RADIUS = 172;
   const TAU = Math.PI * 2;
   const BEST_KEY = "kinetic_chronograph_best";
 
   let soundEnabled = true;
   let audioCtx = null;
 
+  const windMotes = Array.from({ length: 28 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    len: 18 + Math.random() * 44,
+    speed: 45 + Math.random() * 75,
+    alpha: 0.08 + Math.random() * 0.16,
+  }));
+
+  const gears = [
+    { x: 112, y: 128, r: 54, teeth: 14, speed: 0.45, color: "#c9972c", stroke: "#f3d27a" },
+    { x: 182, y: 176, r: 34, teeth: 9, speed: -0.7, color: "#9a5b3c", stroke: "#e59872" },
+    { x: 648, y: 124, r: 48, teeth: 12, speed: -0.5, color: "#3b4963", stroke: "#7dd3fc" },
+    { x: 584, y: 182, r: 30, teeth: 8, speed: 0.8, color: "#c9972c", stroke: "#f3d27a" },
+    { x: 108, y: 404, r: 44, teeth: 11, speed: 0.55, color: "#334155", stroke: "#64748b" },
+    { x: 652, y: 404, r: 44, teeth: 11, speed: -0.55, color: "#9a5b3c", stroke: "#e59872" },
+  ];
+
+  const turbines = [
+    { x: 96, y: 270, r: 52, blades: 5, speed: 1.1 },
+    { x: 664, y: 270, r: 52, blades: 5, speed: -1.1 },
+  ];
+
   const state = {
     running: false,
+    time: 0,
     score: 0,
     combo: 1,
     maxCombo: 1,
@@ -238,6 +261,17 @@
   }
 
   function update(dt) {
+    state.time += dt;
+    const windBoost = state.running ? 1 + Math.min(state.combo - 1, 10) * 0.06 : 1;
+
+    for (const m of windMotes) {
+      m.x += m.speed * windBoost * dt;
+      if (m.x - m.len > canvas.width) {
+        m.x = -m.len;
+        m.y = Math.random() * canvas.height;
+      }
+    }
+
     if (!state.running) return;
 
     state.angle = normalizeAngle(state.angle + state.direction * state.speed * dt);
@@ -283,18 +317,208 @@
     updateHud();
   }
 
+  function drawBackground() {
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, "#0b1120");
+    grad.addColorStop(0.55, "#101a2e");
+    grad.addColorStop(1, "#0a0e18");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Distant futuristic industrial skyline silhouettes
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    const towers = [
+      [20, 320, 56, 240],
+      [88, 355, 42, 205],
+      [142, 295, 64, 265],
+      [554, 305, 58, 255],
+      [624, 345, 48, 215],
+      [684, 285, 56, 275],
+    ];
+    for (const [x, y, w, h] of towers) {
+      ctx.fillRect(x, y, w, h);
+    }
+
+    // Subtle glowing horizon conduit
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 466);
+    ctx.lineTo(canvas.width, 466);
+    ctx.stroke();
+  }
+
+  function drawWindStreams() {
+    ctx.save();
+    for (const m of windMotes) {
+      const grad = ctx.createLinearGradient(m.x - m.len, m.y, m.x, m.y);
+      grad.addColorStop(0, "rgba(56, 189, 248, 0)");
+      grad.addColorStop(1, `rgba(125, 211, 252, ${m.alpha})`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(m.x - m.len, m.y);
+      ctx.lineTo(m.x, m.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawGear(g, angle) {
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.rotate(angle);
+
+    const outerR = g.r;
+    const innerR = g.r * 0.82;
+    const step = TAU / g.teeth;
+
+    ctx.beginPath();
+    for (let i = 0; i < g.teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.22;
+      const a2 = a0 + step * 0.5;
+      const a3 = a0 + step * 0.72;
+      ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+      ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+    }
+    ctx.closePath();
+    ctx.fillStyle = g.color;
+    ctx.globalAlpha = 0.28;
+    ctx.fill();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = g.stroke;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Spokes
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * innerR * 0.8, Math.sin(a) * innerR * 0.8);
+    }
+    ctx.stroke();
+
+    // Hub
+    ctx.beginPath();
+    ctx.arc(0, 0, g.r * 0.22, 0, TAU);
+    ctx.fillStyle = g.stroke;
+    ctx.globalAlpha = 0.65;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawKineticSculpture(t, angle) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+
+    // Outer kinetic ring
+    ctx.beginPath();
+    ctx.arc(0, 0, t.r, 0, TAU);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.rotate(angle);
+    for (let i = 0; i < t.blades; i++) {
+      const a = (i / t.blades) * TAU;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.quadraticCurveTo(t.r * 0.55, -14, t.r * 0.92, 0);
+      ctx.quadraticCurveTo(t.r * 0.55, 8, 8, 0);
+      ctx.fillStyle = "rgba(226, 184, 87, 0.22)";
+      ctx.strokeStyle = "rgba(226, 184, 87, 0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, TAU);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawConveyorBelt(x, y, width, height, speed) {
+    ctx.save();
+    const r = height / 2;
+
+    // Belt body
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, r);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    ctx.fill();
+    ctx.stroke();
+
+    // Moving belt cleats & glowing energy capsules
+    const cleatSpacing = 28;
+    const offset = (state.time * speed) % cleatSpacing;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 2, width - 4, height - 4, r - 2);
+    ctx.clip();
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 2;
+    for (let cx = x - cleatSpacing + offset; cx < x + width + cleatSpacing; cx += cleatSpacing) {
+      ctx.beginPath();
+      ctx.moveTo(cx, y + 3);
+      ctx.lineTo(cx + 6, y + height - 3);
+      ctx.stroke();
+    }
+
+    // Glowing kinetic cores riding the belt
+    const coreSpacing = 120;
+    const coreOffset = (state.time * speed) % coreSpacing;
+    for (let cx = x - coreSpacing + coreOffset; cx < x + width + coreSpacing; cx += coreSpacing) {
+      ctx.beginPath();
+      ctx.arc(cx, y + r, 4, 0, TAU);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // End rollers
+    for (const rx of [x + r, x + width - r]) {
+      ctx.beginPath();
+      ctx.arc(rx, y + r, r - 3, 0, TAU);
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#e2b857";
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawDial() {
-    // Outer bezel
+    // Outer metallic bezel
+    const bezelGrad = ctx.createRadialGradient(CX, CY, DIAL_RADIUS - 10, CX, CY, DIAL_RADIUS + 28);
+    bezelGrad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    bezelGrad.addColorStop(0.85, "rgba(30, 41, 59, 0.9)");
+    bezelGrad.addColorStop(1, "rgba(226, 184, 87, 0.28)");
+
     ctx.beginPath();
     ctx.arc(CX, CY, DIAL_RADIUS + 26, 0, TAU);
-    ctx.strokeStyle = "#1d2434";
+    ctx.fillStyle = bezelGrad;
+    ctx.fill();
+    ctx.strokeStyle = "#334155";
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Main track
     ctx.beginPath();
     ctx.arc(CX, CY, DIAL_RADIUS, 0, TAU);
-    ctx.strokeStyle = "#242c40";
+    ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 10;
     ctx.stroke();
 
@@ -307,17 +531,47 @@
       ctx.beginPath();
       ctx.moveTo(CX + Math.cos(a) * r1, CY + Math.sin(a) * r1);
       ctx.lineTo(CX + Math.cos(a) * r2, CY + Math.sin(a) * r2);
-      ctx.strokeStyle = isMajor ? "#566382" : "#2b354d";
+      ctx.strokeStyle = isMajor ? "#94a3b8" : "#334155";
       ctx.lineWidth = isMajor ? 2 : 1;
       ctx.stroke();
     }
 
-    // Inner decorative gear ring
+    // Chronograph sub-dials (left: wind speed, right: escapement)
+    for (const sx of [CX - 66, CX + 66]) {
+      ctx.beginPath();
+      ctx.arc(sx, CY + 24, 28, 0, TAU);
+      ctx.fillStyle = "rgba(9, 13, 22, 0.85)";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+
+      const subAngle = state.time * (sx < CX ? 2.4 : -3.2);
+      ctx.beginPath();
+      ctx.moveTo(sx, CY + 24);
+      ctx.lineTo(sx + Math.cos(subAngle) * 20, CY + 24 + Math.sin(subAngle) * 20);
+      ctx.strokeStyle = sx < CX ? "#38bdf8" : "#e2b857";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+
+    // Inner oscillating balance wheel
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(Math.sin(state.time * 4.5) * 0.45);
     ctx.beginPath();
-    ctx.arc(CX, CY, 62, 0, TAU);
-    ctx.strokeStyle = "#202738";
-    ctx.lineWidth = 1.5;
+    ctx.arc(0, 0, 42, 0, TAU);
+    ctx.strokeStyle = "rgba(226, 184, 87, 0.35)";
+    ctx.lineWidth = 2;
     ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * 42, Math.sin(a) * 42);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawTargetArc() {
@@ -399,6 +653,17 @@
       ctx.translate(dx, dy);
     }
 
+    drawBackground();
+    drawWindStreams();
+
+    for (const g of gears) {
+      drawGear(g, state.time * g.speed);
+    }
+    for (const t of turbines) {
+      drawKineticSculpture(t, state.time * t.speed);
+    }
+
+    drawConveyorBelt(54, 496, 652, 24, 52);
     drawDial();
     if (state.running) {
       drawTargetArc();
