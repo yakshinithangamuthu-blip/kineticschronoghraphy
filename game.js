@@ -13,6 +13,7 @@
   const progressFillEl = document.getElementById("progressFill");
   const progressTextEl = document.getElementById("progressText");
   const statusTextEl = document.getElementById("statusText");
+  const pauseBtn = document.getElementById("pauseBtn");
   const soundToggleBtn = document.getElementById("soundToggle");
 
   const overlay = document.getElementById("overlay");
@@ -98,6 +99,7 @@
 
   const state = {
     running: false,
+    paused: false,
     tutorial: false,
     levelComplete: false,
     time: 0,
@@ -1507,13 +1509,37 @@
     playTone(580, 0.12, "triangle", 0.08);
   }
 
+  function togglePause() {
+    if (!state.running && !state.paused) return;
+    state.paused = !state.paused;
+    if (state.paused) {
+      state.running = false;
+      stopMusic();
+      overlayTitle.textContent = "PAUSED";
+      overlaySubtitle.textContent = "Chronograph mechanism suspended.";
+      finalStats.classList.add("hidden");
+      startBtn.textContent = "RESUME";
+      restartBtn.classList.remove("hidden");
+      overlay.classList.remove("hidden");
+      statusTextEl.textContent = "PAUSED";
+    } else {
+      state.running = true;
+      overlay.classList.add("hidden");
+      startMusic();
+      updateHud();
+    }
+  }
+
   startBtn.addEventListener("click", () => {
-    if (state.levelComplete) {
+    if (state.paused) {
+      togglePause();
+    } else if (state.levelComplete) {
       continueNextLevel();
     } else {
       startGame(false);
     }
   });
+  pauseBtn.addEventListener("click", togglePause);
   tutorialBtn.addEventListener("click", startTutorial);
 
   levelSelectBtn.addEventListener("click", () => {
@@ -1577,6 +1603,10 @@
   });
 
   window.addEventListener("keydown", (e) => {
+    if (e.code === "KeyP" || e.code === "Escape") {
+      togglePause();
+      return;
+    }
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
     if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = true;
