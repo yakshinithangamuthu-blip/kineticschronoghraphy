@@ -32,6 +32,8 @@
 
   let soundEnabled = true;
   let audioCtx = null;
+  let musicOsc = null;
+  let musicGain = null;
 
   const windMotes = Array.from({ length: 28 }, () => ({
     x: Math.random() * canvas.width,
@@ -152,6 +154,39 @@
     gain.connect(ac.destination);
     osc.start();
     osc.stop(ac.currentTime + duration);
+  }
+
+  function startMusic() {
+    const ac = ensureAudio();
+    if (!ac || musicOsc) return;
+    musicOsc = ac.createOscillator();
+    musicGain = ac.createGain();
+    musicOsc.type = "sine";
+    musicOsc.frequency.setValueAtTime(55, ac.currentTime); // Low A1 ambient drone
+    musicGain.gain.setValueAtTime(0.035, ac.currentTime);
+    musicOsc.connect(musicGain);
+    musicGain.connect(ac.destination);
+    musicOsc.start();
+  }
+
+  function stopMusic() {
+    if (musicOsc) {
+      try {
+        musicOsc.stop();
+        musicOsc.disconnect();
+      } catch (_) {}
+      musicOsc = null;
+      musicGain = null;
+    }
+  }
+
+  function playMechanicalTick() {
+    playTone(1200, 0.025, "square", 0.02);
+  }
+
+  function playConveyorShift() {
+    playTone(140, 0.14, "sawtooth", 0.06);
+    setTimeout(() => playTone(210, 0.12, "triangle", 0.05), 60);
   }
 
   function normalizeAngle(a) {
@@ -293,11 +328,13 @@
     statusTextEl.textContent = "CALIBRATING";
     overlay.classList.add("hidden");
     finalStats.classList.add("hidden");
+    startMusic();
     playTone(520, 0.12, "triangle", 0.08);
   }
 
   function endGame(reason = "Stability depleted. Recalibrate to beat your record.") {
     state.running = false;
+    stopMusic();
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem(BEST_KEY, String(state.best));
@@ -329,6 +366,7 @@
       state.beatCount += 1;
       beatDotEl.classList.add("pulse");
       setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+      if (state.running) playMechanicalTick();
 
       for (const r of state.relays) {
         r.active = (state.beatCount % r.interval) === 0;
@@ -390,6 +428,7 @@
       state.beatCount += 1;
       beatDotEl.classList.add("pulse");
       setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+      if (state.running) playMechanicalTick();
 
       for (const r of state.relays) {
         r.active = (state.beatCount % r.interval) === 0;
@@ -449,6 +488,7 @@
       state.beatCount += 1;
       beatDotEl.classList.add("pulse");
       setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+      if (state.running) playMechanicalTick();
 
       for (const r of state.relays) {
         r.active = (state.beatCount % r.interval) === 0;
@@ -538,6 +578,7 @@
       state.direction *= -1;
       if (state.activations % 3 === 0) {
         state.conveyorDir *= -1;
+        playConveyorShift();
         addFloatingText("CONVEYORS REVERSED!", CX, 468, "#38bdf8");
       } else if (state.activations % 3 === 2) {
         addFloatingText("REVERSAL IMMINENT!", CX, 468, "#f59e0b");
@@ -700,6 +741,7 @@
       state.beatCount += 1;
       beatDotEl.classList.add("pulse");
       setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+      if (state.running) playMechanicalTick();
 
       for (const r of state.relays) {
         r.active = (state.beatCount % r.interval) === 0;
@@ -1499,6 +1541,11 @@
   soundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     soundToggleBtn.textContent = soundEnabled ? "SFX: ON" : "SFX: OFF";
+    if (!soundEnabled) {
+      stopMusic();
+    } else if (state.running) {
+      startMusic();
+    }
   });
 
   requestAnimationFrame(loop);
