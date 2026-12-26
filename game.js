@@ -22,6 +22,7 @@
   const finalScoreEl = document.getElementById("finalScore");
   const finalComboEl = document.getElementById("finalCombo");
   const startBtn = document.getElementById("startBtn");
+  const tutorialBtn = document.getElementById("tutorialBtn");
 
   const CX = canvas.width / 2;
   const CY = canvas.height / 2 - 6;
@@ -74,6 +75,7 @@
 
   const state = {
     running: false,
+    tutorial: false,
     time: 0,
     level: 1,
     activations: 0,
@@ -218,8 +220,29 @@
     }
   }
 
-  function startGame() {
+  function startTutorial() {
+    state.tutorial = true;
+    state.relays = [
+      { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0 },
+      { label: "R2", angle: -Math.PI / 2 + (TAU / 3), interval: 1, active: true, charged: false, pulse: 0 },
+      { label: "R3", angle: -Math.PI / 2 + (TAU * 2) / 3, interval: 1, active: true, charged: false, pulse: 0 },
+    ];
+    startGame(true);
+    state.speed = 1.35;
+    statusTextEl.textContent = "TUTORIAL · 0/3";
+  }
+
+  function startGame(isTutorial = false) {
     ensureAudio();
+    state.tutorial = isTutorial;
+    if (!isTutorial) {
+      state.relays = [
+        { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0 },
+        { label: "R2", angle: 0, interval: 2, active: false, charged: false, pulse: 0 },
+        { label: "R3", angle: Math.PI / 2, interval: 3, active: false, charged: false, pulse: 0 },
+        { label: "R4", angle: Math.PI, interval: 4, active: false, charged: false, pulse: 0 },
+      ];
+    }
     state.running = true;
     state.level = 1;
     state.activations = 0;
@@ -380,6 +403,16 @@
       activeRelay.pulse = 1;
 
       if (state.relays.every((r) => r.charged)) {
+        if (state.tutorial) {
+          state.running = false;
+          overlayTitle.textContent = "TUTORIAL COMPLETE";
+          overlaySubtitle.textContent = "All 3 relay mechanisms synchronized! Ready for full calibration.";
+          finalStats.classList.add("hidden");
+          startBtn.textContent = "START CALIBRATION";
+          overlay.classList.remove("hidden");
+          playTone(880, 0.2, "triangle", 0.08);
+          return;
+        }
         state.level += 1;
         for (const r of state.relays) r.charged = false;
         addFloatingText(`LEVEL ${state.level}`, CX, CY - 80, "#34d399");
@@ -508,7 +541,9 @@
     state.crankAngle += (0.8 + (state.momentum / 100) * 2.5) * dt;
     if (state.momentumFlash > 0) state.momentumFlash = Math.max(0, state.momentumFlash - dt);
     if (state.momentumFlash < 0) state.momentumFlash = Math.min(0, state.momentumFlash + dt);
-    state.energy -= (4.5 + Math.min(state.score * 0.08, 6)) * dt;
+    if (!state.tutorial) {
+      state.energy -= (4.5 + Math.min(state.score * 0.08, 6)) * dt;
+    }
 
     for (const r of state.relays) {
       if (r.pulse > 0) r.pulse = Math.max(0, r.pulse - dt * 2);
@@ -1053,16 +1088,21 @@
     drawBackground();
     drawWindStreams();
 
-    for (const g of gears) {
+    const activeGears = state.tutorial ? gears.slice(0, 2) : gears;
+    for (const g of activeGears) {
       drawGear(g, state.time * g.speed);
     }
-    for (const t of turbines) {
-      drawKineticSculpture(t, state.time * t.speed);
+    if (!state.tutorial) {
+      for (const t of turbines) {
+        drawKineticSculpture(t, state.time * t.speed);
+      }
     }
 
     drawConveyorBelt(54, 496, 652, 24, 52 * state.conveyorDir);
-    drawConveyorBelt(64, 154, 140, 14, 38 * state.conveyorDir);
-    drawConveyorBelt(556, 154, 140, 14, -38 * state.conveyorDir);
+    if (!state.tutorial) {
+      drawConveyorBelt(64, 154, 140, 14, 38 * state.conveyorDir);
+      drawConveyorBelt(556, 154, 140, 14, -38 * state.conveyorDir);
+    }
     drawDial();
     drawRelaysAndCrank();
     drawPlayer();
@@ -1115,7 +1155,8 @@
     requestAnimationFrame(loop);
   }
 
-  startBtn.addEventListener("click", startGame);
+  startBtn.addEventListener("click", () => startGame(false));
+  tutorialBtn.addEventListener("click", startTutorial);
 
   canvas.addEventListener("pointerdown", (e) => {
     e.preventDefault();
