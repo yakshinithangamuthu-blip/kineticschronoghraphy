@@ -223,10 +223,10 @@
   function configureLevelRelays(level) {
     const count = Math.min(4, level);
     const allRelays = [
-      { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0 },
-      { label: "R2", angle: 0, interval: 2, active: false, charged: false, pulse: 0 },
-      { label: "R3", angle: Math.PI / 2, interval: 3, active: false, charged: false, pulse: 0 },
-      { label: "R4", angle: Math.PI, interval: 4, active: false, charged: false, pulse: 0 },
+      { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R2", angle: 0, interval: 2, active: false, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R3", angle: Math.PI / 2, interval: 3, active: false, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R4", angle: Math.PI, interval: 4, active: false, charged: false, pulse: 0, errorFlash: 0 },
     ];
     state.relays = allRelays.slice(0, count);
     state.activeRelayIndex = 0;
@@ -385,7 +385,9 @@
         state.momentum = Math.max(10, state.momentum - 10);
         state.momentumFlash = -0.45;
         state.shake = 6;
-        spawnParticles(tipX, tipY, "#f43f5e", 10);
+        activeRelay.errorFlash = 0.6;
+        state.ripples.push({ x: tipX, y: tipY, radius: 8, maxRadius: 52, life: 0.4, color: "#f43f5e" });
+        spawnParticles(tipX, tipY, "#f43f5e", 14);
         addFloatingText("OFF-BEAT!", tipX, tipY - 18, "#f43f5e");
         statusTextEl.textContent = "DESYNCED";
         playTone(190, 0.14, "sawtooth", 0.06);
@@ -554,6 +556,7 @@
 
     for (const r of state.relays) {
       if (r.pulse > 0) r.pulse = Math.max(0, r.pulse - dt * 2);
+      if (r.errorFlash > 0) r.errorFlash = Math.max(0, r.errorFlash - dt * 1.8);
     }
 
     if (state.energy <= 0) {
@@ -888,11 +891,12 @@
       ctx.save();
       ctx.beginPath();
       ctx.arc(rx, ry, isArmed ? 13 : (r.active ? 12 : 10), 0, TAU);
-      ctx.fillStyle = isArmed
-        ? "rgba(226, 184, 87, 0.28)"
-        : (r.charged ? "rgba(52, 211, 153, 0.22)" : (r.active ? "rgba(56, 189, 248, 0.22)" : "rgba(15, 23, 42, 0.9)"));
-      ctx.strokeStyle = isArmed ? "#e2b857" : (r.charged ? "#34d399" : (r.active ? "#38bdf8" : "#475569"));
-      ctx.lineWidth = isArmed || r.active ? 2.5 : 1.5;
+      const isError = r.errorFlash > 0;
+      ctx.fillStyle = isError
+        ? "rgba(244, 63, 94, 0.35)"
+        : (r.charged ? "rgba(52, 211, 153, 0.32)" : (isArmed ? "rgba(226, 184, 87, 0.28)" : (r.active ? "rgba(56, 189, 248, 0.22)" : "rgba(15, 23, 42, 0.9)")));
+      ctx.strokeStyle = isError ? "#f43f5e" : (r.charged ? "#34d399" : (isArmed ? "#e2b857" : (r.active ? "#38bdf8" : "#475569")));
+      ctx.lineWidth = isError || isArmed || r.active || r.charged ? 2.5 : 1.5;
       ctx.fill();
       ctx.stroke();
 
