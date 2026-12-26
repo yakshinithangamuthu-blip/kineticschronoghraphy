@@ -533,7 +533,12 @@
       state.momentum = Math.min(100, state.momentum + (isPerfect ? 16 : 10));
       state.momentumFlash = 0.4;
       state.direction *= -1;
-      state.conveyorDir *= -1;
+      if (state.activations % 3 === 0) {
+        state.conveyorDir *= -1;
+        addFloatingText("CONVEYORS REVERSED!", CX, 468, "#38bdf8");
+      } else if (state.activations % 3 === 2) {
+        addFloatingText("REVERSAL IMMINENT!", CX, 468, "#f59e0b");
+      }
       state.speed = Math.min(4.7, 2.05 + state.score * 0.032);
 
       activeRelay.charged = true;
@@ -908,11 +913,12 @@
     const r = height / 2;
 
     // Belt body
+    const reversalWarning = state.running && (state.activations % 3 === 2);
     ctx.beginPath();
     ctx.roundRect(x, y, width, height, r);
     ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = reversalWarning ? "#f59e0b" : "#334155";
+    ctx.lineWidth = reversalWarning ? 2.5 : 2;
     ctx.fill();
     ctx.stroke();
 
