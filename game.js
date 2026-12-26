@@ -337,20 +337,21 @@
     }
 
     if (!state.tutorial && state.running) {
+      const levelScale = 1 + (state.level - 1) * 0.25;
       for (const gz of gustZones) {
-        gz.x += gz.vx * dt;
+        gz.x += gz.vx * levelScale * dt;
         if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
         if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
 
       for (const ob of windObstacles) {
-        ob.x += ob.vx * state.conveyorDir * dt;
+        ob.x += ob.vx * state.conveyorDir * levelScale * dt;
         if (ob.x < 70) {
           ob.x = 70;
           ob.vx = Math.abs(ob.vx);
@@ -397,20 +398,21 @@
     }
 
     if (!state.tutorial && state.running) {
+      const levelScale = 1 + (state.level - 1) * 0.25;
       for (const gz of gustZones) {
-        gz.x += gz.vx * dt;
+        gz.x += gz.vx * levelScale * dt;
         if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
         if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
 
       for (const ob of windObstacles) {
-        ob.x += ob.vx * state.conveyorDir * dt;
+        ob.x += ob.vx * state.conveyorDir * levelScale * dt;
         if (ob.x < 70) {
           ob.x = 70;
           ob.vx = Math.abs(ob.vx);
@@ -455,20 +457,21 @@
     }
 
     if (!state.tutorial && state.running) {
+      const levelScale = 1 + (state.level - 1) * 0.25;
       for (const gz of gustZones) {
-        gz.x += gz.vx * dt;
+        gz.x += gz.vx * levelScale * dt;
         if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
         if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
 
       for (const ob of windObstacles) {
-        ob.x += ob.vx * state.conveyorDir * dt;
+        ob.x += ob.vx * state.conveyorDir * levelScale * dt;
         if (ob.x < 70) {
           ob.x = 70;
           ob.vx = Math.abs(ob.vx);
@@ -684,20 +687,21 @@
     }
 
     if (!state.tutorial && state.running) {
+      const levelScale = 1 + (state.level - 1) * 0.25;
       for (const gz of gustZones) {
-        gz.x += gz.vx * dt;
+        gz.x += gz.vx * levelScale * dt;
         if (gz.x < -gz.w) gz.x = canvas.width + gz.w;
         if (gz.x > canvas.width + gz.w) gz.x = -gz.w;
 
         // If gust zone sweeps over the central chronograph, gradually reduce momentum
         if (Math.abs(gz.x - CX) < gz.w * 0.5 + 36) {
-          state.momentum = Math.max(12, state.momentum - 6.5 * dt);
+          state.momentum = Math.max(12, state.momentum - (6.5 * levelScale) * dt);
           state.momentumFlash = -0.25;
         }
       }
 
       for (const ob of windObstacles) {
-        ob.x += ob.vx * state.conveyorDir * dt;
+        ob.x += ob.vx * state.conveyorDir * levelScale * dt;
         if (ob.x < 70) {
           ob.x = 70;
           ob.vx = Math.abs(ob.vx);
@@ -726,7 +730,7 @@
     const momentumFactor = 0.65 + (state.momentum / 100) * 0.7;
     state.angle = normalizeAngle(state.angle + state.direction * state.speed * momentumFactor * dt);
     state.secondaryAngle = normalizeAngle(state.secondaryAngle - state.direction * state.speed * 0.5 * momentumFactor * dt);
-    state.momentum = Math.max(15, state.momentum - 5.5 * dt);
+    state.momentum = Math.max(15, state.momentum - (5.5 + (state.level - 1) * 1.2) * dt);
     state.crankAngle += (0.8 + (state.momentum / 100) * 2.5) * dt;
     if (state.momentumFlash > 0) state.momentumFlash = Math.max(0, state.momentumFlash - dt);
     if (state.momentumFlash < 0) state.momentumFlash = Math.min(0, state.momentumFlash + dt);
