@@ -55,6 +55,11 @@
     { x: 664, y: 270, r: 52, blades: 5, speed: -1.1 },
   ];
 
+  const windObstacles = [
+    { x: 180, y: 472, r: 14, vx: 95, cooldown: 0 },
+    { x: 580, y: 472, r: 14, vx: -115, cooldown: 0 },
+  ];
+
   const keys = {
     left: false,
     right: false,
@@ -222,12 +227,14 @@
   }
 
   function configureLevelRelays(level) {
-    const count = Math.min(4, level);
+    const count = Math.min(6, level);
     const allRelays = [
       { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0, errorFlash: 0 },
-      { label: "R2", angle: 0, interval: 2, active: false, charged: false, pulse: 0, errorFlash: 0 },
-      { label: "R3", angle: Math.PI / 2, interval: 3, active: false, charged: false, pulse: 0, errorFlash: 0 },
-      { label: "R4", angle: Math.PI, interval: 4, active: false, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R2", angle: -Math.PI / 6, interval: 2, active: false, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R3", angle: Math.PI / 6, interval: 3, active: false, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R4", angle: Math.PI / 2, interval: 4, active: false, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R5", angle: (Math.PI * 5) / 6, interval: 2, active: false, charged: false, pulse: 0, errorFlash: 0 },
+      { label: "R6", angle: -(Math.PI * 5) / 6, interval: 3, active: false, charged: false, pulse: 0, errorFlash: 0 },
     ];
     state.relays = allRelays.slice(0, count);
     state.activeRelayIndex = 0;
@@ -324,6 +331,32 @@
       }
     }
 
+    if (!state.tutorial && state.running) {
+      for (const ob of windObstacles) {
+        ob.x += ob.vx * state.conveyorDir * dt;
+        if (ob.x < 70) {
+          ob.x = 70;
+          ob.vx = Math.abs(ob.vx);
+        } else if (ob.x > canvas.width - 70) {
+          ob.x = canvas.width - 70;
+          ob.vx = -Math.abs(ob.vx);
+        }
+        if (ob.cooldown > 0) ob.cooldown = Math.max(0, ob.cooldown - dt);
+
+        const dx = player.x - ob.x;
+        const dy = (player.y - 18) - ob.y;
+        if (ob.cooldown <= 0 && Math.hypot(dx, dy) < ob.r + 12) {
+          ob.cooldown = 0.85;
+          state.energy = Math.max(0, state.energy - 8);
+          state.momentum = Math.max(10, state.momentum - 8);
+          state.momentumFlash = -0.4;
+          state.shake = 5;
+          addFloatingText("GUST HIT!", player.x, player.y - 48, "#f43f5e");
+          playTone(160, 0.12, "sawtooth", 0.06);
+        }
+      }
+    }
+
     if (!state.running) return;
     state.momentum = Math.min(100, state.momentum + 14);
     state.energy = Math.min(100, state.energy + 2);
@@ -346,6 +379,32 @@
       }
     }
 
+    if (!state.tutorial && state.running) {
+      for (const ob of windObstacles) {
+        ob.x += ob.vx * state.conveyorDir * dt;
+        if (ob.x < 70) {
+          ob.x = 70;
+          ob.vx = Math.abs(ob.vx);
+        } else if (ob.x > canvas.width - 70) {
+          ob.x = canvas.width - 70;
+          ob.vx = -Math.abs(ob.vx);
+        }
+        if (ob.cooldown > 0) ob.cooldown = Math.max(0, ob.cooldown - dt);
+
+        const dx = player.x - ob.x;
+        const dy = (player.y - 18) - ob.y;
+        if (ob.cooldown <= 0 && Math.hypot(dx, dy) < ob.r + 12) {
+          ob.cooldown = 0.85;
+          state.energy = Math.max(0, state.energy - 8);
+          state.momentum = Math.max(10, state.momentum - 8);
+          state.momentumFlash = -0.4;
+          state.shake = 5;
+          addFloatingText("GUST HIT!", player.x, player.y - 48, "#f43f5e");
+          playTone(160, 0.12, "sawtooth", 0.06);
+        }
+      }
+    }
+
     if (!state.running) return;
     state.lapSplit = !state.lapSplit;
     playTone(state.lapSplit ? 680 : 440, 0.09, "triangle", 0.06);
@@ -363,6 +422,32 @@
       for (const r of state.relays) {
         r.active = (state.beatCount % r.interval) === 0;
         if (r.active) r.pulse = 0.6;
+      }
+    }
+
+    if (!state.tutorial && state.running) {
+      for (const ob of windObstacles) {
+        ob.x += ob.vx * state.conveyorDir * dt;
+        if (ob.x < 70) {
+          ob.x = 70;
+          ob.vx = Math.abs(ob.vx);
+        } else if (ob.x > canvas.width - 70) {
+          ob.x = canvas.width - 70;
+          ob.vx = -Math.abs(ob.vx);
+        }
+        if (ob.cooldown > 0) ob.cooldown = Math.max(0, ob.cooldown - dt);
+
+        const dx = player.x - ob.x;
+        const dy = (player.y - 18) - ob.y;
+        if (ob.cooldown <= 0 && Math.hypot(dx, dy) < ob.r + 12) {
+          ob.cooldown = 0.85;
+          state.energy = Math.max(0, state.energy - 8);
+          state.momentum = Math.max(10, state.momentum - 8);
+          state.momentumFlash = -0.4;
+          state.shake = 5;
+          addFloatingText("GUST HIT!", player.x, player.y - 48, "#f43f5e");
+          playTone(160, 0.12, "sawtooth", 0.06);
+        }
       }
     }
 
@@ -549,6 +634,32 @@
       for (const r of state.relays) {
         r.active = (state.beatCount % r.interval) === 0;
         if (r.active) r.pulse = 0.6;
+      }
+    }
+
+    if (!state.tutorial && state.running) {
+      for (const ob of windObstacles) {
+        ob.x += ob.vx * state.conveyorDir * dt;
+        if (ob.x < 70) {
+          ob.x = 70;
+          ob.vx = Math.abs(ob.vx);
+        } else if (ob.x > canvas.width - 70) {
+          ob.x = canvas.width - 70;
+          ob.vx = -Math.abs(ob.vx);
+        }
+        if (ob.cooldown > 0) ob.cooldown = Math.max(0, ob.cooldown - dt);
+
+        const dx = player.x - ob.x;
+        const dy = (player.y - 18) - ob.y;
+        if (ob.cooldown <= 0 && Math.hypot(dx, dy) < ob.r + 12) {
+          ob.cooldown = 0.85;
+          state.energy = Math.max(0, state.energy - 8);
+          state.momentum = Math.max(10, state.momentum - 8);
+          state.momentumFlash = -0.4;
+          state.shake = 5;
+          addFloatingText("GUST HIT!", player.x, player.y - 48, "#f43f5e");
+          playTone(160, 0.12, "sawtooth", 0.06);
+        }
       }
     }
 
@@ -1124,6 +1235,30 @@
     if (!state.tutorial) {
       drawConveyorBelt(64, 154, 140, 14, 38 * state.conveyorDir);
       drawConveyorBelt(556, 154, 140, 14, -38 * state.conveyorDir);
+      drawConveyorBelt(36, 360, 130, 14, 42 * state.conveyorDir);
+      drawConveyorBelt(594, 360, 130, 14, -42 * state.conveyorDir);
+
+      // Moving wind obstacles on the lower conveyor
+      for (const ob of windObstacles) {
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+        ctx.rotate(state.time * 6 * Math.sign(ob.vx));
+        ctx.beginPath();
+        ctx.arc(0, 0, ob.r, 0, TAU);
+        ctx.fillStyle = "rgba(244, 63, 94, 0.2)";
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * TAU;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * ob.r, Math.sin(a) * ob.r);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
     drawDial();
     drawRelaysAndCrank();
