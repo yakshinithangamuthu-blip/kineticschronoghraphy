@@ -76,6 +76,7 @@
   const state = {
     running: false,
     tutorial: false,
+    levelComplete: false,
     time: 0,
     level: 1,
     activations: 0,
@@ -247,6 +248,7 @@
   function startGame(isTutorial = false) {
     ensureAudio();
     state.tutorial = isTutorial;
+    state.levelComplete = false;
     if (!isTutorial) {
       configureLevelRelays(1);
     }
@@ -423,8 +425,17 @@
           return;
         }
         state.level += 1;
-        configureLevelRelays(state.level);
-        addFloatingText(`LEVEL ${state.level}`, CX, CY - 80, "#34d399");
+        state.running = false;
+        state.levelComplete = true;
+        overlayTitle.textContent = `LEVEL ${state.level - 1} COMPLETE`;
+        overlaySubtitle.textContent = `Performance synchronized. Advance to Level ${state.level} with ${Math.min(4, state.level)} relays.`;
+        finalScoreEl.textContent = state.score;
+        finalComboEl.textContent = `x${state.maxCombo}`;
+        finalStats.classList.remove("hidden");
+        startBtn.textContent = `CONTINUE TO LEVEL ${state.level}`;
+        overlay.classList.remove("hidden");
+        playTone(880, 0.2, "triangle", 0.08);
+        return;
       }
 
       state.ripples.push({
@@ -1166,7 +1177,25 @@
     requestAnimationFrame(loop);
   }
 
-  startBtn.addEventListener("click", () => startGame(false));
+  function continueNextLevel() {
+    state.levelComplete = false;
+    state.running = true;
+    state.energy = 100;
+    configureLevelRelays(state.level);
+    spawnTarget();
+    updateHud();
+    overlay.classList.add("hidden");
+    finalStats.classList.add("hidden");
+    playTone(580, 0.12, "triangle", 0.08);
+  }
+
+  startBtn.addEventListener("click", () => {
+    if (state.levelComplete) {
+      continueNextLevel();
+    } else {
+      startGame(false);
+    }
+  });
   tutorialBtn.addEventListener("click", startTutorial);
 
   canvas.addEventListener("pointerdown", (e) => {
