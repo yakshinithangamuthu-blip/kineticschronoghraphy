@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kinetic Chronograph</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="hud">
+      <div class="hud-brand">
+        <span class="brand-dot"></span>
+        <h1>KINETIC CHRONOGRAPH</h1>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">SCORE</span>
+          <span id="scoreValue" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">COMBO</span>
+          <span id="comboValue" class="stat-value">x1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">BEST</span>
+          <span id="bestValue" class="stat-value">0</span>
+        </div>
+        <button id="soundToggle" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          SFX: ON
+        </button>
+      </div>
+    </header>
+
+    <section class="stage-wrap">
+      <canvas id="gameCanvas" width="760" height="560" aria-label="Kinetic Chronograph Game Canvas"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="eyebrow">PRECISION ESCAPEMENT</p>
+          <h2 id="overlayTitle">KINETIC CHRONOGRAPH</h2>
+          <p id="overlaySubtitle" class="overlay-copy">
+            Strike the glowing arc as the kinetic hand sweeps through it.
+          </p>
+          <div id="finalStats" class="final-stats hidden">
+            <div>
+              <span class="stat-label">FINAL SCORE</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div>
+              <span class="stat-label">MAX COMBO</span>
+              <strong id="finalCombo">x1</strong>
+            </div>
+          </div>
+          <button id="startBtn" class="primary-btn" type="button">START CALIBRATION</button>
+          <p class="controls-hint">Press <kbd>SPACE</kbd> or <kbd>CLICK</kbd> / <kbd>TAP</kbd> to strike</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="hud-footer">
+      <div class="energy-wrap">
+        <span class="stat-label">CHRONO STABILITY</span>
+        <div class="energy-track">
+          <div id="energyFill" class="energy-fill"></div>
+        </div>
+      </div>
+      <span id="statusText" class="status-text">READY</span>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
