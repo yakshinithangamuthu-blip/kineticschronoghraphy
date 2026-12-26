@@ -74,11 +74,20 @@
     maxCombo: 1,
     best: Number(localStorage.getItem(BEST_KEY) || 0),
     energy: 100,
+    momentum: 45, // 0..100 crank momentum
     angle: -Math.PI / 2,
+    secondaryAngle: Math.PI / 2,
     direction: 1,
     speed: 2.05, // radians per second
     targetAngle: 0,
     targetSpan: 0.56,
+    activeRelayIndex: 0,
+    relays: [
+      { label: "R1", angle: -Math.PI / 2, charged: false, pulse: 0 },
+      { label: "R2", angle: 0, charged: false, pulse: 0 },
+      { label: "R3", angle: Math.PI / 2, charged: false, pulse: 0 },
+      { label: "R4", angle: Math.PI, charged: false, pulse: 0 },
+    ],
     trail: [],
     particles: [],
     ripples: [],
@@ -132,10 +141,11 @@
   }
 
   function spawnTarget() {
-    // Place next target at least 75 degrees away from current hand angle
-    const offset = (Math.PI * 0.45) + Math.random() * (Math.PI * 1.1);
-    state.targetAngle = normalizeAngle(state.angle + state.direction * offset);
-    state.targetSpan = Math.max(0.24, 0.56 - Math.min(state.score, 40) * 0.007);
+    // Advance to next relay point around the dial
+    state.activeRelayIndex = (state.activeRelayIndex + 1) % state.relays.length;
+    const relay = state.relays[state.activeRelayIndex];
+    state.targetAngle = normalizeAngle(relay.angle);
+    state.targetSpan = Math.max(0.28, 0.56 - Math.min(state.score, 40) * 0.006);
   }
 
   function spawnParticles(x, y, color, count = 14) {
@@ -186,9 +196,16 @@
     state.combo = 1;
     state.maxCombo = 1;
     state.energy = 100;
+    state.momentum = 50;
     state.angle = -Math.PI / 2;
+    state.secondaryAngle = Math.PI / 2;
     state.direction = 1;
     state.speed = 2.05;
+    state.activeRelayIndex = 0;
+    for (const r of state.relays) {
+      r.charged = false;
+      r.pulse = 0;
+    }
     state.trail = [];
     state.particles = [];
     state.ripples = [];
@@ -222,6 +239,15 @@
     playTone(170, 0.3, "sawtooth", 0.09);
   }
 
+  function windCrank() {
+    if (!state.running) return;
+    state.momentum = Math.min(100, state.momentum + 14);
+    state.energy = Math.min(100, state.energy + 2);
+    player.strikeAnim = 0.16;
+    playTone(420 + state.momentum * 2, 0.06, "triangle", 0.05);
+    addFloatingText("CRANK +", CX, CY - 54, "#e2b857");
+  }
+
   function handleStrike() {
     if (!state.running) return;
     player.strikeAnim = 0.28;
@@ -238,8 +264,13 @@
       state.combo += 1;
       state.maxCombo = Math.max(state.maxCombo, state.combo);
       state.energy = Math.min(100, state.energy + (isPerfect ? 12 : 7));
+      state.momentum = Math.min(100, state.momentum + (isPerfect ? 16 : 10));
       state.direction *= -1;
       state.speed = Math.min(4.7, 2.05 + state.score * 0.032);
+
+      const activeRelay = state.relays[state.activeRelayIndex];
+      activeRelay.charged = true;
+      activeRelay.pulse = 1;
 
       state.ripples.push({
         x: tipX,
@@ -332,8 +363,15 @@
 
     if (!state.running) return;
 
-    state.angle = normalizeAngle(state.angle + state.direction * state.speed * dt);
+    const momentumFactor = 0.65 + (state.momentum / 100) * 0.7;
+    state.angle = normalizeAngle(state.angle + state.direction * state.speed * momentumFactor * dt);
+    state.secondaryAngle = normalizeAngle(state.secondaryAngle - state.direction * state.speed * 0.5 * momentumFactor * dt);
+    state.momentum = Math.max(15, state.momentum - 5.5 * dt);
     state.energy -= (4.5 + Math.min(state.score * 0.08, 6)) * dt;
+
+    for (const r of state.relays) {
+      if (r.pulse > 0) r.pulse = Math.max(0, r.pulse - dt * 2);
+    }
 
     if (state.energy <= 0) {
       state.energy = 0;
@@ -656,7 +694,57 @@
     ctx.restore();
   }
 
+  function drawRelaysAndCrank() {
+    // Draw relay points R1..R4 around the dial
+    for (let i = 0; i < state.relays.length; i++) {
+      const r = state.relays[i];
+      const isArmed = state.running && i === state.activeRelayIndex;
+      const rx = CX + Math.cos(r.angle) * DIAL_RADIUS;
+      const ry = CY + Math.sin(r.angle) * DIAL_RADIUS;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(rx, ry, isArmed ? 13 : 10, 0, TAU);
+      ctx.fillStyle = isArmed ? "rgba(226, 184, 87, 0.28)" : (r.charged ? "rgba(52, 211, 153, 0.22)" : "rgba(15, 23, 42, 0.9)");
+      ctx.strokeStyle = isArmed ? "#e2b857" : (r.charged ? "#34d399" : "#475569");
+      ctx.lineWidth = isArmed ? 2.5 : 1.5;
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = isArmed ? "#fff7d6" : "#94a3b8";
+      ctx.fillText(r.label, rx, ry);
+      ctx.restore();
+    }
+
+    // Inner momentum-crank gauge ring
+    const momAngle = -Math.PI / 2 + (state.momentum / 100) * TAU;
+    ctx.beginPath();
+    ctx.arc(CX, CY, 52, -Math.PI / 2, momAngle);
+    ctx.strokeStyle = state.momentum > 70 ? "#34d399" : "#e2b857";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+
   function drawHand() {
+    // Secondary geared hand (0.5x counter-rotating)
+    const secX = CX + Math.cos(state.secondaryAngle) * (DIAL_RADIUS * 0.62);
+    const secY = CY + Math.sin(state.secondaryAngle) * (DIAL_RADIUS * 0.62);
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.lineTo(secX, secY);
+    ctx.strokeStyle = "rgba(226, 184, 87, 0.7)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(secX, secY, 5, 0, TAU);
+    ctx.fillStyle = "#e2b857";
+    ctx.fill();
+
     // Motion trail
     for (let i = 0; i < state.trail.length; i++) {
       const a = state.trail[i];
@@ -809,6 +897,7 @@
 
     drawConveyorBelt(54, 496, 652, 24, 52);
     drawDial();
+    drawRelaysAndCrank();
     drawPlayer();
     if (state.running) {
       drawTargetArc();
@@ -872,6 +961,10 @@
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
     if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = true;
+
+    if (e.code === "KeyE" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      windCrank();
+    }
 
     if (e.code === "Space") {
       e.preventDefault();
