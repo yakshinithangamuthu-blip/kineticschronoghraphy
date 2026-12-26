@@ -48,6 +48,24 @@
     { x: 664, y: 270, r: 52, blades: 5, speed: -1.1 },
   ];
 
+  const keys = {
+    left: false,
+    right: false,
+    up: false,
+  };
+
+  const player = {
+    x: CX,
+    y: 496,
+    vx: 0,
+    vy: 0,
+    speed: 240,
+    facing: 1,
+    onGround: true,
+    walkCycle: 0,
+    strikeAnim: 0,
+  };
+
   const state = {
     running: false,
     time: 0,
@@ -206,6 +224,7 @@
 
   function handleStrike() {
     if (!state.running) return;
+    player.strikeAnim = 0.28;
 
     const diff = Math.abs(angleDiff(state.angle, state.targetAngle));
     const halfSpan = state.targetSpan / 2;
@@ -260,8 +279,47 @@
     updateHud();
   }
 
+  function updatePlayer(dt) {
+    const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (moveDir !== 0) {
+      player.facing = moveDir;
+      player.vx = moveDir * player.speed;
+      player.walkCycle += dt * 11;
+    } else {
+      player.vx *= Math.pow(0.001, dt);
+      if (Math.abs(player.vx) < 4) player.vx = 0;
+    }
+
+    if (keys.up && player.onGround) {
+      player.vy = -380;
+      player.onGround = false;
+      playTone(340, 0.08, "sine", 0.05);
+    }
+
+    player.vy += 980 * dt; // gravity
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Keep player on the conveyor belt platform
+    const minX = 68;
+    const maxX = canvas.width - 68;
+    if (player.x < minX) player.x = minX;
+    if (player.x > maxX) player.x = maxX;
+
+    if (player.y >= 496) {
+      player.y = 496;
+      player.vy = 0;
+      player.onGround = true;
+    }
+
+    if (player.strikeAnim > 0) {
+      player.strikeAnim = Math.max(0, player.strikeAnim - dt);
+    }
+  }
+
   function update(dt) {
     state.time += dt;
+    updatePlayer(dt);
     const windBoost = state.running ? 1 + Math.min(state.combo - 1, 10) * 0.06 : 1;
 
     for (const m of windMotes) {
@@ -643,6 +701,92 @@
     ctx.fill();
   }
 
+  function drawPlayer() {
+    const isMoving = Math.abs(player.vx) > 12;
+    const idleBob = isMoving ? Math.abs(Math.sin(player.walkCycle)) * -3 : Math.sin(state.time * 3.2) * 2;
+    const lean = isMoving ? player.facing * 0.12 : 0;
+
+    ctx.save();
+    ctx.translate(player.x, player.y + idleBob);
+    ctx.rotate(lean);
+
+    // Subtle energy tether to central chronograph when striking
+    if (player.strikeAnim > 0) {
+      ctx.save();
+      ctx.rotate(-lean);
+      ctx.beginPath();
+      ctx.moveTo(0, -28);
+      ctx.lineTo(CX - player.x, CY - (player.y + idleBob));
+      ctx.strokeStyle = `rgba(56, 189, 248, ${player.strikeAnim * 2.5})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Wind-blown scarf
+    const scarfWave = Math.sin(state.time * 7 + (isMoving ? 2 : 0)) * 4;
+    ctx.beginPath();
+    ctx.moveTo(-player.facing * 4, -26);
+    ctx.quadraticCurveTo(-player.facing * 16, -24 + scarfWave, -player.facing * 24, -18 - scarfWave * 0.5);
+    ctx.strokeStyle = "#e2b857";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // Legs (animated stride when moving, planted when idle)
+    const legSwing = isMoving ? Math.sin(player.walkCycle) * 7 : 0;
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-4, -12);
+    ctx.lineTo(-4 - legSwing, 0);
+    ctx.moveTo(4, -12);
+    ctx.lineTo(4 + legSwing, 0);
+    ctx.stroke();
+
+    // Torso
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-9, -30, 18, 20, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Chest kinetic core
+    ctx.beginPath();
+    ctx.arc(0, -21, 3.5, 0, TAU);
+    ctx.fillStyle = player.strikeAnim > 0 ? "#e2b857" : "#38bdf8";
+    ctx.fill();
+
+    // Head & glowing visor
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = "#e2b857";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, -38, 8, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(player.facing > 0 ? 1 : -6, -40, 5, 3);
+
+    // Chrono-wrench / arm
+    const armAngle = player.strikeAnim > 0 ? -0.9 : (isMoving ? Math.cos(player.walkCycle) * 0.35 : 0.15);
+    ctx.save();
+    ctx.translate(player.facing * 6, -24);
+    ctx.rotate(player.facing * armAngle);
+    ctx.strokeStyle = "#e2b857";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(player.facing * 12, 4);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
   function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -665,6 +809,7 @@
 
     drawConveyorBelt(54, 496, 652, 24, 52);
     drawDial();
+    drawPlayer();
     if (state.running) {
       drawTargetArc();
     }
@@ -724,6 +869,10 @@
   });
 
   window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = true;
+
     if (e.code === "Space") {
       e.preventDefault();
       if (state.running) {
@@ -732,6 +881,12 @@
         startGame();
       }
     }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = false;
   });
 
   soundToggleBtn.addEventListener("click", () => {
