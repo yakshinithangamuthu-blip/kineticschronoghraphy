@@ -84,6 +84,8 @@
     best: Number(localStorage.getItem(BEST_KEY) || 0),
     energy: 100,
     momentum: 45, // 0..100 crank momentum
+    momentumFlash: 0, // >0 rising, <0 falling
+    crankAngle: 0,
     angle: -Math.PI / 2,
     secondaryAngle: Math.PI / 2,
     direction: 1,
@@ -197,6 +199,8 @@
 
     energyFillEl.style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
     momentumFillEl.style.width = `${Math.max(0, Math.min(100, state.momentum))}%`;
+    momentumFillEl.classList.toggle("rising", state.momentumFlash > 0.05);
+    momentumFillEl.classList.toggle("falling", state.momentumFlash < -0.05 || state.momentum < 25);
     progressFillEl.style.width = `${levelProgress}%`;
     progressTextEl.textContent = `${Math.round(levelProgress)}%`;
 
@@ -305,6 +309,7 @@
       state.maxCombo = Math.max(state.maxCombo, state.combo);
       state.energy = Math.min(100, state.energy + (isPerfect ? 12 : 7));
       state.momentum = Math.min(100, state.momentum + (isPerfect ? 16 : 10));
+      state.momentumFlash = 0.4;
       state.direction *= -1;
       state.speed = Math.min(4.7, 2.05 + state.score * 0.032);
 
@@ -340,6 +345,8 @@
     } else {
       state.combo = 1;
       state.energy -= 18;
+      state.momentum = Math.max(10, state.momentum - 14);
+      state.momentumFlash = -0.5;
       state.shake = 8;
       spawnParticles(tipX, tipY, "#f43f5e", 10);
       addFloatingText("MISS", tipX, tipY - 18, "#f43f5e");
@@ -362,6 +369,9 @@
       player.facing = moveDir;
       player.vx = moveDir * player.speed;
       player.walkCycle += dt * 11;
+      if (state.running) {
+        state.momentum = Math.min(100, state.momentum + 4.5 * dt);
+      }
     } else {
       player.vx *= Math.pow(0.001, dt);
       if (Math.abs(player.vx) < 4) player.vx = 0;
@@ -420,6 +430,9 @@
     state.angle = normalizeAngle(state.angle + state.direction * state.speed * momentumFactor * dt);
     state.secondaryAngle = normalizeAngle(state.secondaryAngle - state.direction * state.speed * 0.5 * momentumFactor * dt);
     state.momentum = Math.max(15, state.momentum - 5.5 * dt);
+    state.crankAngle += (0.8 + (state.momentum / 100) * 2.5) * dt;
+    if (state.momentumFlash > 0) state.momentumFlash = Math.max(0, state.momentumFlash - dt);
+    if (state.momentumFlash < 0) state.momentumFlash = Math.min(0, state.momentumFlash + dt);
     state.energy -= (4.5 + Math.min(state.score * 0.08, 6)) * dt;
 
     for (const r of state.relays) {
@@ -774,12 +787,34 @@
 
     // Inner momentum-crank gauge ring
     const momAngle = -Math.PI / 2 + (state.momentum / 100) * TAU;
+    ctx.save();
     ctx.beginPath();
     ctx.arc(CX, CY, 52, -Math.PI / 2, momAngle);
-    ctx.strokeStyle = state.momentum > 70 ? "#34d399" : "#e2b857";
-    ctx.lineWidth = 4;
+    const momColor = state.momentumFlash > 0.05 ? "#34d399" : (state.momentumFlash < -0.05 || state.momentum < 25 ? "#f43f5e" : "#e2b857");
+    ctx.strokeStyle = momColor;
+    ctx.lineWidth = state.momentumFlash !== 0 ? 5.5 : 4;
     ctx.lineCap = "round";
+    if (state.momentumFlash !== 0) {
+      ctx.shadowColor = momColor;
+      ctx.shadowBlur = 12;
+    }
     ctx.stroke();
+
+    // Rotating crank arm & handle
+    const handleX = CX + Math.cos(state.crankAngle) * 28;
+    const handleY = CY + Math.sin(state.crankAngle) * 28;
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.lineTo(handleX, handleY);
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(handleX, handleY, 5, 0, TAU);
+    ctx.fillStyle = momColor;
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawHand() {

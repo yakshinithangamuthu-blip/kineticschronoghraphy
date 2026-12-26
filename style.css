@@ -300,6 +300,18 @@ kbd {
 
 .momentum-fill {
   background: linear-gradient(90deg, #f59e0b, var(--gold));
+  transition: width 0.08s linear, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.momentum-fill.rising {
+  background: linear-gradient(90deg, var(--gold), var(--success));
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.7);
+  filter: brightness(1.15);
+}
+
+.momentum-fill.falling {
+  background: linear-gradient(90deg, var(--danger), #f59e0b);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.55);
 }
 
 .progress-fill {
