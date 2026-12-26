@@ -78,6 +78,7 @@
     level: 1,
     activations: 0,
     beatTimer: 0,
+    beatCount: 0,
     score: 0,
     combo: 1,
     maxCombo: 1,
@@ -95,10 +96,10 @@
     targetSpan: 0.56,
     activeRelayIndex: 0,
     relays: [
-      { label: "R1", angle: -Math.PI / 2, charged: false, pulse: 0 },
-      { label: "R2", angle: 0, charged: false, pulse: 0 },
-      { label: "R3", angle: Math.PI / 2, charged: false, pulse: 0 },
-      { label: "R4", angle: Math.PI, charged: false, pulse: 0 },
+      { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0 },
+      { label: "R2", angle: 0, interval: 2, active: false, charged: false, pulse: 0 },
+      { label: "R3", angle: Math.PI / 2, interval: 3, active: false, charged: false, pulse: 0 },
+      { label: "R4", angle: Math.PI, interval: 4, active: false, charged: false, pulse: 0 },
     ],
     trail: [],
     particles: [],
@@ -277,6 +278,19 @@
       setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
     }
 
+    state.beatTimer += dt * (1.2 + state.momentum / 120);
+    if (state.beatTimer >= 1) {
+      state.beatTimer -= 1;
+      state.beatCount += 1;
+      beatDotEl.classList.add("pulse");
+      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+
+      for (const r of state.relays) {
+        r.active = (state.beatCount % r.interval) === 0;
+        if (r.active) r.pulse = 0.6;
+      }
+    }
+
     if (!state.running) return;
     state.momentum = Math.min(100, state.momentum + 14);
     state.energy = Math.min(100, state.energy + 2);
@@ -286,6 +300,19 @@
   }
 
   function toggleLapSplit() {
+    state.beatTimer += dt * (1.2 + state.momentum / 120);
+    if (state.beatTimer >= 1) {
+      state.beatTimer -= 1;
+      state.beatCount += 1;
+      beatDotEl.classList.add("pulse");
+      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+
+      for (const r of state.relays) {
+        r.active = (state.beatCount % r.interval) === 0;
+        if (r.active) r.pulse = 0.6;
+      }
+    }
+
     if (!state.running) return;
     state.lapSplit = !state.lapSplit;
     playTone(state.lapSplit ? 680 : 440, 0.09, "triangle", 0.06);
@@ -293,6 +320,19 @@
   }
 
   function handleStrike(hand = "primary") {
+    state.beatTimer += dt * (1.2 + state.momentum / 120);
+    if (state.beatTimer >= 1) {
+      state.beatTimer -= 1;
+      state.beatCount += 1;
+      beatDotEl.classList.add("pulse");
+      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+
+      for (const r of state.relays) {
+        r.active = (state.beatCount % r.interval) === 0;
+        if (r.active) r.pulse = 0.6;
+      }
+    }
+
     if (!state.running) return;
     if (hand === "lap" && !state.lapSplit) return;
     player.strikeAnim = 0.28;
@@ -426,6 +466,19 @@
       state.beatTimer -= 1;
       beatDotEl.classList.add("pulse");
       setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+    }
+
+    state.beatTimer += dt * (1.2 + state.momentum / 120);
+    if (state.beatTimer >= 1) {
+      state.beatTimer -= 1;
+      state.beatCount += 1;
+      beatDotEl.classList.add("pulse");
+      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+
+      for (const r of state.relays) {
+        r.active = (state.beatCount % r.interval) === 0;
+        if (r.active) r.pulse = 0.6;
+      }
     }
 
     if (!state.running) return;
@@ -774,10 +827,12 @@
 
       ctx.save();
       ctx.beginPath();
-      ctx.arc(rx, ry, isArmed ? 13 : 10, 0, TAU);
-      ctx.fillStyle = isArmed ? "rgba(226, 184, 87, 0.28)" : (r.charged ? "rgba(52, 211, 153, 0.22)" : "rgba(15, 23, 42, 0.9)");
-      ctx.strokeStyle = isArmed ? "#e2b857" : (r.charged ? "#34d399" : "#475569");
-      ctx.lineWidth = isArmed ? 2.5 : 1.5;
+      ctx.arc(rx, ry, isArmed ? 13 : (r.active ? 12 : 10), 0, TAU);
+      ctx.fillStyle = isArmed
+        ? "rgba(226, 184, 87, 0.28)"
+        : (r.charged ? "rgba(52, 211, 153, 0.22)" : (r.active ? "rgba(56, 189, 248, 0.22)" : "rgba(15, 23, 42, 0.9)"));
+      ctx.strokeStyle = isArmed ? "#e2b857" : (r.charged ? "#34d399" : (r.active ? "#38bdf8" : "#475569"));
+      ctx.lineWidth = isArmed || r.active ? 2.5 : 1.5;
       ctx.fill();
       ctx.stroke();
 
