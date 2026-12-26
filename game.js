@@ -87,6 +87,7 @@
     momentum: 45, // 0..100 crank momentum
     momentumFlash: 0, // >0 rising, <0 falling
     crankAngle: 0,
+    conveyorDir: 1,
     angle: -Math.PI / 2,
     secondaryAngle: Math.PI / 2,
     lapSplit: false,
@@ -372,6 +373,7 @@
       state.momentum = Math.min(100, state.momentum + (isPerfect ? 16 : 10));
       state.momentumFlash = 0.4;
       state.direction *= -1;
+      state.conveyorDir *= -1;
       state.speed = Math.min(4.7, 2.05 + state.score * 0.032);
 
       activeRelay.charged = true;
@@ -1058,7 +1060,9 @@
       drawKineticSculpture(t, state.time * t.speed);
     }
 
-    drawConveyorBelt(54, 496, 652, 24, 52);
+    drawConveyorBelt(54, 496, 652, 24, 52 * state.conveyorDir);
+    drawConveyorBelt(64, 154, 140, 14, 38 * state.conveyorDir);
+    drawConveyorBelt(556, 154, 140, 14, -38 * state.conveyorDir);
     drawDial();
     drawRelaysAndCrank();
     drawPlayer();
