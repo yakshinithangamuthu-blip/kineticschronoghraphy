@@ -274,11 +274,50 @@ kbd {
   transition: width 0.08s linear;
 }
 
+.beat-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: #171d2b;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.beat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #475569;
+  transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.beat-dot.pulse {
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  transform: scale(1.35);
+}
+
+.momentum-fill {
+  background: linear-gradient(90deg, #f59e0b, var(--gold));
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #818cf8, var(--cyan));
+}
+
+.sync-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 145px;
+}
+
 .status-text {
   font-size: 0.75rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   font-weight: 700;
   color: var(--gold);
-  min-width: 110px;
   text-align: right;
 }

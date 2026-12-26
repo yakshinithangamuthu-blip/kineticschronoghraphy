@@ -2,10 +2,16 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
+  const levelEl = document.getElementById("levelValue");
   const scoreEl = document.getElementById("scoreValue");
+  const activationsEl = document.getElementById("activationsValue");
   const comboEl = document.getElementById("comboValue");
   const bestEl = document.getElementById("bestValue");
+  const beatDotEl = document.getElementById("beatDot");
   const energyFillEl = document.getElementById("energyFill");
+  const momentumFillEl = document.getElementById("momentumFill");
+  const progressFillEl = document.getElementById("progressFill");
+  const progressTextEl = document.getElementById("progressText");
   const statusTextEl = document.getElementById("statusText");
   const soundToggleBtn = document.getElementById("soundToggle");
 
@@ -69,6 +75,9 @@
   const state = {
     running: false,
     time: 0,
+    level: 1,
+    activations: 0,
+    beatTimer: 0,
     score: 0,
     combo: 1,
     maxCombo: 1,
@@ -177,21 +186,37 @@
   }
 
   function updateHud() {
+    const chargedCount = state.relays.filter((r) => r.charged).length;
+    const levelProgress = ((state.activations % 4) / 4) * 100;
+
+    levelEl.textContent = state.level;
     scoreEl.textContent = state.score;
+    activationsEl.textContent = state.activations;
     comboEl.textContent = `x${state.combo}`;
     bestEl.textContent = state.best;
+
     energyFillEl.style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
+    momentumFillEl.style.width = `${Math.max(0, Math.min(100, state.momentum))}%`;
+    progressFillEl.style.width = `${levelProgress}%`;
+    progressTextEl.textContent = `${Math.round(levelProgress)}%`;
 
     if (state.energy < 30) {
       energyFillEl.style.background = "linear-gradient(90deg, #f43f5e, #fb7185)";
     } else {
       energyFillEl.style.background = "linear-gradient(90deg, #38bdf8, #34d399)";
     }
+
+    if (state.running) {
+      statusTextEl.textContent = `${chargedCount}/${state.relays.length} · ${chargedCount === state.relays.length ? "SYNCED" : "ACTIVE"}`;
+    }
   }
 
   function startGame() {
     ensureAudio();
     state.running = true;
+    state.level = 1;
+    state.activations = 0;
+    state.beatTimer = 0;
     state.score = 0;
     state.combo = 1;
     state.maxCombo = 1;
@@ -240,6 +265,13 @@
   }
 
   function windCrank() {
+    state.beatTimer += dt * (1.2 + state.momentum / 120);
+    if (state.beatTimer >= 1) {
+      state.beatTimer -= 1;
+      beatDotEl.classList.add("pulse");
+      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+    }
+
     if (!state.running) return;
     state.momentum = Math.min(100, state.momentum + 14);
     state.energy = Math.min(100, state.energy + 2);
@@ -249,6 +281,13 @@
   }
 
   function handleStrike() {
+    state.beatTimer += dt * (1.2 + state.momentum / 120);
+    if (state.beatTimer >= 1) {
+      state.beatTimer -= 1;
+      beatDotEl.classList.add("pulse");
+      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
+    }
+
     if (!state.running) return;
     player.strikeAnim = 0.28;
 
@@ -261,6 +300,7 @@
       const isPerfect = diff <= halfSpan * 0.32;
       const points = isPerfect ? 2 * state.combo : 1 * state.combo;
       state.score += points;
+      state.activations += 1;
       state.combo += 1;
       state.maxCombo = Math.max(state.maxCombo, state.combo);
       state.energy = Math.min(100, state.energy + (isPerfect ? 12 : 7));
@@ -271,6 +311,12 @@
       const activeRelay = state.relays[state.activeRelayIndex];
       activeRelay.charged = true;
       activeRelay.pulse = 1;
+
+      if (state.relays.every((r) => r.charged)) {
+        state.level += 1;
+        for (const r of state.relays) r.charged = false;
+        addFloatingText(`LEVEL ${state.level}`, CX, CY - 80, "#34d399");
+      }
 
       state.ripples.push({
         x: tipX,
@@ -359,6 +405,13 @@
         m.x = -m.len;
         m.y = Math.random() * canvas.height;
       }
+    }
+
+    state.beatTimer += dt * (1.2 + state.momentum / 120);
+    if (state.beatTimer >= 1) {
+      state.beatTimer -= 1;
+      beatDotEl.classList.add("pulse");
+      setTimeout(() => beatDotEl.classList.remove("pulse"), 110);
     }
 
     if (!state.running) return;

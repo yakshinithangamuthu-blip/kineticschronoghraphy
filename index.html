@@ -16,8 +16,16 @@
 
       <div class="hud-stats">
         <div class="stat">
+          <span class="stat-label">LEVEL</span>
+          <span id="levelValue" class="stat-value">1</span>
+        </div>
+        <div class="stat">
           <span class="stat-label">SCORE</span>
           <span id="scoreValue" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">ACTIVATIONS</span>
+          <span id="activationsValue" class="stat-value">0</span>
         </div>
         <div class="stat">
           <span class="stat-label">COMBO</span>
@@ -26,6 +34,10 @@
         <div class="stat">
           <span class="stat-label">BEST</span>
           <span id="bestValue" class="stat-value">0</span>
+        </div>
+        <div class="beat-pill" title="Master Beat Indicator">
+          <span id="beatDot" class="beat-dot"></span>
+          <span class="stat-label">BEAT</span>
         </div>
         <button id="soundToggle" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
           SFX: ON
@@ -66,7 +78,22 @@
           <div id="energyFill" class="energy-fill"></div>
         </div>
       </div>
-      <span id="statusText" class="status-text">READY</span>
+      <div class="energy-wrap">
+        <span class="stat-label">MOMENTUM METER</span>
+        <div class="energy-track">
+          <div id="momentumFill" class="energy-fill momentum-fill"></div>
+        </div>
+      </div>
+      <div class="energy-wrap">
+        <span class="stat-label">GAME PROGRESS (<span id="progressText">0%</span>)</span>
+        <div class="energy-track">
+          <div id="progressFill" class="energy-fill progress-fill"></div>
+        </div>
+      </div>
+      <div class="sync-wrap">
+        <span class="stat-label">RELAY SYNC</span>
+        <span id="statusText" class="status-text">0/4 · READY</span>
+      </div>
     </footer>
   </main>
 
