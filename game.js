@@ -345,6 +345,23 @@
     const tipY = CY + Math.sin(activeAngle) * radius;
 
     if (diff <= halfSpan) {
+      const activeRelay = state.relays[state.activeRelayIndex];
+      const onMasterBeat = activeRelay.active || state.beatTimer < 0.25 || state.beatTimer > 0.75;
+
+      if (!onMasterBeat) {
+        state.combo = 1;
+        state.energy -= 12;
+        state.momentum = Math.max(10, state.momentum - 10);
+        state.momentumFlash = -0.45;
+        state.shake = 6;
+        spawnParticles(tipX, tipY, "#f43f5e", 10);
+        addFloatingText("OFF-BEAT!", tipX, tipY - 18, "#f43f5e");
+        statusTextEl.textContent = "DESYNCED";
+        playTone(190, 0.14, "sawtooth", 0.06);
+        updateHud();
+        return;
+      }
+
       const isPerfect = diff <= halfSpan * 0.32;
       const points = isPerfect ? 2 * state.combo : 1 * state.combo;
       state.score += points;
@@ -357,7 +374,6 @@
       state.direction *= -1;
       state.speed = Math.min(4.7, 2.05 + state.score * 0.032);
 
-      const activeRelay = state.relays[state.activeRelayIndex];
       activeRelay.charged = true;
       activeRelay.pulse = 1;
 
