@@ -232,7 +232,7 @@
   }
 
   function configureLevelRelays(level) {
-    const count = Math.min(6, level);
+    const count = level >= 3 ? 6 : Math.min(6, level);
     const allRelays = [
       { label: "R1", angle: -Math.PI / 2, interval: 1, active: true, charged: false, pulse: 0, errorFlash: 0 },
       { label: "R2", angle: -Math.PI / 6, interval: 2, active: false, charged: false, pulse: 0, errorFlash: 0 },
@@ -558,11 +558,32 @@
           playTone(880, 0.2, "triangle", 0.08);
           return;
         }
+        if (state.level >= 3) {
+          state.running = false;
+          state.levelComplete = false;
+          if (state.score > state.best) {
+            state.best = state.score;
+            localStorage.setItem(BEST_KEY, String(state.best));
+          }
+          updateHud();
+          overlayTitle.textContent = "CHRONOGRAPH MASTERED";
+          overlaySubtitle.textContent = "Final Challenge complete! All 6 relays synchronized with the Master Beat.";
+          finalScoreEl.textContent = state.score;
+          finalComboEl.textContent = `x${state.maxCombo}`;
+          finalStats.classList.remove("hidden");
+          startBtn.textContent = "PLAY AGAIN";
+          overlay.classList.remove("hidden");
+          playTone(1040, 0.25, "triangle", 0.09);
+          return;
+        }
         state.level += 1;
         state.running = false;
         state.levelComplete = true;
+        const nextRelays = state.level >= 3 ? 6 : state.level;
         overlayTitle.textContent = `LEVEL ${state.level - 1} COMPLETE`;
-        overlaySubtitle.textContent = `Performance synchronized. Advance to Level ${state.level} with ${Math.min(4, state.level)} relays.`;
+        overlaySubtitle.textContent = state.level >= 3
+          ? "FINAL CHALLENGE: Synchronize all 6 relays with the Master Beat!"
+          : `Performance synchronized. Advance to Level ${state.level} with ${nextRelays} relays.`;
         finalScoreEl.textContent = state.score;
         finalComboEl.textContent = `x${state.maxCombo}`;
         finalStats.classList.remove("hidden");
